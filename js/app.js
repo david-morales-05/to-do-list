@@ -10,6 +10,13 @@ const formTask = document.querySelector("#form-tsk");
 const titleInput = document.querySelector("#title");
 const descriptionInput = document.querySelector("#description");
 
+//listeners
+document.addEventListener("DOMContentLoaded", () => {
+  //when the page loads, tell the ui to the this play the tasks that the taskManager just retrieved
+  ui.showTasks(taskManager.tasks);
+  ui.showDefaultMessage(taskManager.tasks);
+});
+
 // 1. Activar el modal con tu botón
 newTaskBtn.addEventListener("click", () => {
   updating = false;
@@ -40,13 +47,15 @@ modal.addEventListener("click", (e) => {
 //Events
 formTask.addEventListener("submit", dataTask);
 
+deleteAllBtn.addEventListener("click", handleDeleteAllTasks);
+
 let updating;
 let currentId;
 
 //Classes
 class TaskManager {
   constructor() {
-    this.tasks = [];
+    this.tasks = JSON.parse(localStorage.getItem("tasks")) || [];
   }
 
   addTask(title, description) {
@@ -58,6 +67,8 @@ class TaskManager {
     };
 
     this.tasks = [...this.tasks, task];
+
+    localStorage.setItem("tasks", JSON.stringify(this.tasks));
 
     ui.showTasks(this.tasks);
   }
@@ -74,7 +85,25 @@ class TaskManager {
       task.id === taskId ? updateTask : task,
     );
 
+    localStorage.setItem("tasks", JSON.stringify(this.tasks));
+
     ui.showTasks(this.tasks);
+  }
+
+  deleteTask(id) {
+    this.tasks = this.tasks.filter((task) => task.id !== id);
+    localStorage.setItem("tasks", JSON.stringify(this.tasks));
+    ui.showTasks(this.tasks);
+
+    ui.showDefaultMessage(this.tasks);
+  }
+
+  deleteAllTasks() {
+    this.tasks = [];
+    localStorage.setItem("tasks", JSON.stringify(this.tasks));
+    ui.showTasks(this.tasks);
+
+    ui.showDefaultMessage(this.tasks);
   }
 }
 
@@ -193,6 +222,8 @@ class UI {
         "transition-all",
       );
 
+      deletetBtn.onclick = () => handleDeleting(task.id);
+
       //inyectamos la info de la tarea
       infoTask.appendChild(taskTitle);
       infoTask.appendChild(taskDescription);
@@ -230,6 +261,16 @@ class UI {
         }
       };
     });
+  }
+
+  showDefaultMessage(tasks) {
+    if (tasks.length === 0) {
+      const defaultMessage = document.createElement("P");
+      defaultMessage.textContent = "No hay tareas pendientes";
+      defaultMessage.classList.add("text-zinc-500");
+
+      taskContainer.appendChild(defaultMessage);
+    }
   }
 }
 
@@ -272,4 +313,12 @@ function handleUpdating(title, description, id) {
 
   titleInput.value = title;
   descriptionInput.value = description;
+}
+
+function handleDeleting(id) {
+  taskManager.deleteTask(id);
+}
+
+function handleDeleteAllTasks() {
+  taskManager.deleteAllTasks();
 }
